@@ -1,0 +1,135 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Photo Scane Booth</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:1180px;padding:20px;color:#eaf2ff;font:16px system-ui,sans-serif;background:#070b17 linear-gradient(#1cc8ee0d 1px,transparent 1px) 0 0/34px 34px;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 0,#1cc8ee33,transparent 45%),radial-gradient(circle at 95% 20%,#8b5cf633,transparent 40%)}
+h1{margin:4px 0 12px;font-size:clamp(1.8rem,6vw,3rem);letter-spacing:3px;text-transform:uppercase;background:linear-gradient(90deg,#1cc8ee,#b79cff);-webkit-background-clip:text;color:transparent}
+#info,details,section{background:#111a30cc;border:1px solid #1cc8ee40;border-radius:16px;padding:14px 18px}section{margin-top:12px;box-shadow:0 0 40px #1cc8ee14}
+#info::before{content:"";display:inline-block;width:9px;height:9px;margin-right:10px;border-radius:50%;background:#3dffa8;box-shadow:0 0 12px #3dffa8}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+button,.b{background:linear-gradient(90deg,#1cc8ee,#6ad8ff);color:#06101f;border:0;border-radius:12px;padding:12px 18px;font:700 .95rem system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .15s}
+button:hover,.b:hover{transform:translateY(-2px);box-shadow:0 6px 22px #1cc8ee66}:focus-visible{outline:3px solid #fff}
+.tabs button{flex:1;background:#111a30;color:#9fb3d9;border:1px solid #1cc8ee40}.tabs button[aria-pressed=true]{background:linear-gradient(90deg,#1cc8ee,#b79cff);color:#06101f}
+label{font-size:13px;display:grid;gap:4px}input,select{padding:9px;border-radius:8px;border:1px solid #1cc8ee55;background:#0a1122;color:#fff}
+video{width:100%;max-height:65vh;background:#000;border-radius:14px;border:2px solid #1cc8ee}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+figure{margin:0;background:#0c1327;border:1px solid #1cc8ee40;border-radius:16px;overflow:hidden;animation:masuk .4s ease}@keyframes masuk{from{opacity:0;transform:scale(.94)}}
+figure>img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;cursor:zoom-in}
+.q{background:#fff;display:flex;justify-content:center;padding:10px}.q:empty{display:none}figcaption{padding:10px 12px;font-size:13px;color:#9fb3d9}
+.aksi{display:flex;gap:8px;padding:0 12px 12px}.aksi>*{flex:1;text-align:center;padding:9px}
+dialog{width:min(920px,94vw);background:#0c1327;color:#fff;border:1px solid #1cc8ee;border-radius:20px;padding:18px;text-align:center}dialog::backdrop{background:#02040bdd;backdrop-filter:blur(6px)}
+#vi{display:block;max-width:100%;max-height:58vh;margin:auto;border-radius:12px}#vq{display:inline-block;background:#fff;padding:10px;border-radius:12px;margin-top:12px}#vq:empty{display:none}
+</style></head><body>
+<h1>Photo Scane Booth</h1><div id="info" role="status">Isi Pengaturan sekali, lalu pilih Kamera HP atau Folder Otomatis.</div>
+<details><summary>Pengaturan</summary><div class="row">
+<label>Cloudinary cloud name<input id="cloud"></label><label>Upload preset (unsigned)<input id="preset"></label>
+<label>Watermark PNG<input id="logo" type="file" accept="image/png"></label>
+<label>Posisi<select id="pos"><option value="br">Kanan bawah</option><option value="bl">Kiri bawah</option><option value="bc">Tengah bawah</option><option value="tr">Kanan atas</option><option value="tl">Kiri atas</option><option value="tc">Tengah atas</option><option value="c">Tengah</option><option value="full">Penuh (bingkai)</option></select></label>
+<label>Ukuran<input id="uk" type="range" min="5" max="80" value="25"></label>
+<button id="share">QR pengaturan untuk HP</button></div><div id="sq" class="q"></div></details>
+<nav class="row tabs"><button id="t1" type="button">Kamera HP</button><button id="t2" type="button">Folder Otomatis</button></nav>
+<section id="s1"><p>Jepret langsung dari kamera HP. Tidak memakai folder.</p>
+<div class="row"><button id="cam">Buka kamera</button><label class="b">Kamera bawaan HP<input id="nat" type="file" accept="image/*" capture="environment" hidden></label></div>
+<div id="live" hidden><video id="v" autoplay muted playsinline></video><div class="row"><button id="snap">JEPRET</button><button id="flip">Ganti kamera</button><button id="off">Matikan</button></div></div>
+<div class="grid" id="g1"></div></section>
+<section id="s2" hidden><p>Untuk kamera Canon lewat laptop. Foto baru di folder diambil otomatis.</p>
+<div class="row" id="fb"><button id="watch">1. Pilih folder kamera</button><button id="save">2. Pilih folder tersimpan</button><button id="go">3. Mulai otomatis</button></div>
+<p id="nofolder" hidden>Fitur folder hanya tersedia di Chrome atau Edge pada laptop.</p>
+<div class="grid" id="g2"></div></section>
+<dialog id="view" aria-label="Lihat foto"><img id="vi" alt="Foto ukuran besar"><div id="vq"></div><p id="vk"></p><div class="row" style="justify-content:center"><a class="b" id="vd">Unduh foto</a><button type="button" onclick="view.close()">Tutup</button></div></dialog>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('info').textContent=t;
+const get=k=>{try{return localStorage.getItem('psb_'+k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem('psb_'+k,v)}catch{}};
+// pengaturan bisa dikirim ke HP lewat link/QR
+const hp=new URLSearchParams(location.hash.slice(1));
+for(const k of ['cloud','preset','pos','uk']){$(k).value=hp.get(k)||get(k)||$(k).value;put(k,$(k).value);$(k).onchange=()=>put(k,$(k).value)}
+let logo=null,out=null,src=null,timer,stream,face='environment',chain=Promise.resolve(),up=Promise.resolve();
+function useLogo(u){const i=new Image();i.onload=()=>logo=i;i.src=u}
+if(get('logo'))useLogo(get('logo'));
+$('logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{useLogo(r.result);put('logo',r.result)};r.readAsDataURL(f)};
+$('share').onclick=()=>{$('sq').innerHTML='';if(!location.protocol.startsWith('http'))return say('QR untuk HP aktif setelah halaman ini online (misalnya di GitHub Pages).');
+  const h=new URLSearchParams();for(const k of ['cloud','preset','pos','uk'])h.set(k,$(k).value);
+  new QRCode($('sq'),{text:location.href.split('#')[0]+'#'+h,width:220,height:220})};
+async function mark(blob){
+  const b=await createImageBitmap(blob),s=Math.min(1,2400/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=b.width*s;c.height=b.height*s;const x=c.getContext('2d');x.drawImage(b,0,0,c.width,c.height);
+  const p=$('pos').value,m=c.width*.025;let w,h;
+  if(logo&&p==='full')x.drawImage(logo,0,0,c.width,c.height);
+  else{
+    if(logo){w=c.width*$('uk').value/100;h=w*logo.height/logo.width;if(h>c.height*.9){h=c.height*.9;w=h*logo.width/logo.height}}
+    else{h=Math.round(c.width*.035);x.font=`bold ${h}px system-ui`;w=x.measureText('Photo Scane Booth').width}
+    const q=p==='full'?'br':p,px=q.endsWith('c')?(c.width-w)/2:q[1]==='l'?m:c.width-w-m,py=q==='c'?(c.height-h)/2:q[0]==='t'?m:c.height-h-m;
+    if(logo)x.drawImage(logo,px,py,w,h);else{x.textBaseline='top';x.shadowColor='#000';x.shadowBlur=h/4;x.fillStyle='#fff';x.fillText('Photo Scane Booth',px,py)}
+  }
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+}
+async function upload(it){
+  const cloud=$('cloud').value.trim(),preset=$('preset').value.trim();
+  if(!cloud||!preset){it.cap.textContent=(it.note||'')+'Belum ada QR: isi Pengaturan, lalu ketuk foto';return}
+  it.cap.textContent='Mengunggah...';
+  try{const f=new FormData();f.append('upload_preset',preset);f.append('file',it.blob,it.name);
+    const r=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloud)}/image/upload`,{method:'POST',body:f}),j=await r.json();
+    if(!r.ok)throw Error(j.error?.message||r.status);
+    it.url=j.secure_url.replace('/upload/','/upload/fl_attachment/');
+    new QRCode(it.q,{text:it.url,width:180,height:180});it.cap.textContent=(it.note||'')+'Scan untuk mengunduh';
+  }catch(e){it.cap.textContent=(it.note||'')+'Gagal unggah: '+e.message+' (ketuk foto untuk ulang)'}
+}
+function add(blob,name,grid){
+  const fig=document.createElement('figure'),img=new Image(),q=document.createElement('div'),cap=document.createElement('figcaption');
+  q.className='q';img.alt=name;cap.textContent='Memproses...';const bar=document.createElement('div'),see=document.createElement('button'),dl=document.createElement('a');
+  bar.className='aksi';see.type='button';see.textContent='Lihat';dl.className='b';dl.textContent='Unduh';bar.append(see,dl);fig.append(img,q,cap,bar);$(grid).prepend(fig);
+  const it={name:name.replace(/\.\w+$/,'')+'_'+Date.now()+'.jpg',q,cap};
+  chain=chain.then(async()=>{
+    try{it.blob=await mark(blob);it.src=img.src=dl.href=URL.createObjectURL(it.blob);dl.download=it.name}catch(e){cap.textContent='Foto tidak bisa dibaca';return}
+    let note='';
+    if(grid==='g2'){try{const w=await(await out.getFileHandle(it.name,{create:true})).createWritable();await w.write(it.blob);await w.close();note='Tersimpan di '+out.name+'. '}
+      catch(e){note='GAGAL disimpan. ';say('Gagal menyimpan: '+e.message)}}
+    it.note=note;cap.textContent=note+'Menunggu unggah...';up=up.then(()=>upload(it));
+  });
+  img.onclick=see.onclick=()=>{if(!it.blob)return;show(it);if(!it.url)up=up.then(()=>it.url||upload(it)).then(()=>{if($('vi').src===it.src&&it.url)show(it)})};
+}
+function show(it){$('vi').src=it.src;$('vd').href=it.src;$('vd').download=it.name;$('vq').innerHTML='';
+  if(it.url&&window.QRCode){new QRCode($('vq'),{text:it.url,width:220,height:220});$('vk').textContent='Scan untuk mengunduh di HP'}
+  else $('vk').textContent='QR muncul setelah foto terunggah (isi Pengaturan Cloudinary).';
+  if(!$('view').open)$('view').showModal()}
+// kamera HP (perlu alamat https)
+async function start(){
+  stream?.getTracks().forEach(t=>t.stop());
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:2400}},audio:false});$('v').srcObject=stream;$('live').hidden=false}
+  catch(e){say('Kamera tidak bisa dibuka ('+e.name+'). Izinkan akses kamera dan buka lewat alamat https, atau pakai "Kamera bawaan HP".')}
+}
+$('cam').onclick=start;$('flip').onclick=()=>{face=face==='user'?'environment':'user';start()};
+const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());$('live').hidden=true};$('off').onclick=stopCam;
+function tab(n){$('s1').hidden=n!==1;$('s2').hidden=n!==2;$('t1').setAttribute('aria-pressed',n===1);$('t2').setAttribute('aria-pressed',n===2);if(n!==1)stopCam()}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+$('snap').onclick=()=>{const v=$('v'),c=document.createElement('canvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>add(b,'hp','g1'),'image/jpeg',.95)};
+$('nat').onchange=e=>{const f=e.target.files[0];if(f)add(f,f.name,'g1');e.target.value=''};
+// folder (Chrome/Edge di laptop)
+if(!window.showDirectoryPicker){$('fb').hidden=true;$('nofolder').hidden=false}
+tab(1);
+const fail=e=>say(e.name==='AbortError'?'Folder belum dipilih. Pilih folder biasa, bukan drive atau Desktop langsung.':'Folder tidak bisa dibuka: '+e.message);
+function stopWatch(){clearInterval(timer);timer=0;$('go').textContent='3. Mulai otomatis'}
+async function pick(which){
+  try{const d=await showDirectoryPicker(which==='out'?{mode:'readwrite'}:{});
+    const other=which==='out'?src:out;
+    if(other&&await other.isSameEntry(d))return say('Folder kamera dan folder tersimpan harus berbeda.');
+    stopWatch();
+    if(which==='out'){out=d;$('save').textContent='2. Tersimpan ke: '+d.name}else{src=d;$('watch').textContent='1. Kamera: '+d.name}
+  }catch(e){fail(e)}
+}
+$('watch').onclick=()=>pick('src');$('save').onclick=()=>pick('out');
+$('go').onclick=async()=>{
+  if(timer){stopWatch();return say('Berhenti.')}
+  if(!src||!out)return say('Pilih folder kamera dan folder tersimpan dulu.');
+  const d=src,seen=new Set(),size={};let first=true,busy=false;
+  const scan=async()=>{if(busy)return;busy=true;
+    try{for await(const e of d.values()){if(e.kind!=='file'||!/\.jpe?g$/i.test(e.name)||seen.has(e.name))continue;
+      if(first){seen.add(e.name);continue}
+      const f=await e.getFile();if(f.size&&size[e.name]===f.size){seen.add(e.name);add(f,e.name,'g2')}else size[e.name]=f.size}
+      first=false}catch(err){say('Folder tidak terbaca: '+err.message)}busy=false};
+  await scan();timer=setInterval(scan,1500);$('go').textContent='Berhenti';
+  say('Berjalan otomatis: '+src.name+' → watermark → '+out.name);
+};
+</script></body></html>
